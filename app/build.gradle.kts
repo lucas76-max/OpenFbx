@@ -22,7 +22,9 @@ android {
     buildTypes {
         // Le suffixe -m3e distingue l'APK de test (Material 3 Expressive) de la
         // version publiée ; versionName et versionCode de release ne changent pas.
+        // L'identifiant fr.openfbx.m3e permet d'installer le test à côté de l'app publiée.
         debug {
+            applicationIdSuffix = ".m3e"
             versionNameSuffix = "-m3e"
         }
         release {

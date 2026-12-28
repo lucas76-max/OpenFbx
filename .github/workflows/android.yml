@@ -84,9 +84,8 @@ jobs:
             APK de test (debug) du portage Material 3 Expressive, construit par GitHub Actions.
             Branche : `feat/material3-expressive` (commit `${{ github.sha }}`).
 
-            Installation : cette version de test est signée avec une clé de debug, elle ne
-            remplace donc pas l'application publiée. Désinstaller l'ancienne version ou
-            l'installer à côté après sauvegarde.
+            Installation : cette version de test a l'identifiant `fr.openfbx.m3e`. Elle s'installe
+            à côté de l'application publiée, sans la désinstaller et sans effacer ses réglages.
           files: artifacts/openfbx-*-debug.apk
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
