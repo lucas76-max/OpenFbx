@@ -2,48 +2,59 @@
 28:> Task :app:preBuild UP-TO-DATE
 29:> Task :app:checkKotlinGradlePluginConfigurationErrors SKIPPED
 30:> Task :app:preDebugBuild UP-TO-DATE
-31:> Task :app:preDebugUnitTestBuild UP-TO-DATE
-32:> Task :app:mergeDebugNativeDebugMetadata NO-SOURCE
-33:> Task :app:generateDebugResValues
-34:> Task :app:generateDebugBuildConfig
-35:> Task :app:generateDebugResources
+31:> Task :app:mergeDebugNativeDebugMetadata NO-SOURCE
+32:> Task :app:generateDebugResValues
+33:> Task :app:generateDebugBuildConfig
+34:> Task :app:generateDebugResources
+35:> Task :app:checkDebugAarMetadata
 36:> Task :app:processDebugNavigationResources
 37:> Task :app:mapDebugSourceSetPaths
-38:> Task :app:checkDebugAarMetadata
-39:> Task :app:createDebugCompatibleScreenManifests
-40:> Task :app:extractDeepLinksDebug
-41:> Task :app:packageDebugResources
-42:> Task :app:compileDebugNavigationResources
-43:> Task :app:javaPreCompileDebug
-44:> Task :app:parseDebugLocalResources
-45:> Task :app:desugarDebugFileDependencies
-46:> Task :app:mergeDebugShaders
-47:> Task :app:compileDebugShaders NO-SOURCE
-48:> Task :app:generateDebugAssets UP-TO-DATE
-49:> Task :app:processDebugMainManifest
-50:> Task :app:processDebugManifest
-51:> Task :app:mergeDebugResources
+38:> Task :app:createDebugCompatibleScreenManifests
+39:> Task :app:extractDeepLinksDebug
+40:> Task :app:packageDebugResources
+41:> Task :app:compileDebugNavigationResources
+42:> Task :app:javaPreCompileDebug
+43:> Task :app:mergeDebugShaders
+44:> Task :app:compileDebugShaders NO-SOURCE
+45:> Task :app:generateDebugAssets UP-TO-DATE
+46:> Task :app:parseDebugLocalResources
+47:> Task :app:desugarDebugFileDependencies
+48:> Task :app:processDebugMainManifest
+49:> Task :app:mergeDebugResources
+50:> Task :app:mergeDebugJniLibFolders
+51:> Task :app:processDebugManifest
 52:> Task :app:processDebugManifestForPackage
-53:> Task :app:mergeDebugJniLibFolders
-54:> Task :app:mergeDebugAssets
-55:> Task :app:compressDebugAssets
-56:> Task :app:mergeDebugNativeLibs
-58:> Task :app:stripDebugDebugSymbols
-61:> Task :app:writeDebugAppMetadata
+53:> Task :app:mergeDebugNativeLibs
+55:> Task :app:stripDebugDebugSymbols
+58:> Task :app:mergeDebugAssets
+59:> Task :app:compressDebugAssets
+60:> Task :app:writeDebugAppMetadata
+61:> Task :app:checkDebugDuplicateClasses
 62:> Task :app:writeDebugSigningConfigVersions
-63:> Task :app:javaPreCompileDebugUnitTest FROM-CACHE
-64:> Task :app:checkDebugDuplicateClasses
-65:> Task :app:validateSigningDebug
-66:> Task :app:processDebugResources
+63:> Task :app:processDebugResources
+64:> Task :app:validateSigningDebug
+65:> Task :app:preDebugUnitTestBuild UP-TO-DATE
+66:> Task :app:javaPreCompileDebugUnitTest FROM-CACHE
 67:> Task :app:mergeExtDexDebug
 68:> Task :app:mergeLibDexDebug
 69:> Task :app:compileDebugKotlin
-70:e: file:///home/runner/work/OpenFbx/OpenFbx/app/src/main/java/fr/openfbx/ui/OpenFbxRoot.kt:169:27 No parameter with name 'onOpenGraphs' found.
-72:> Task :app:compileDebugKotlin FAILED
-77:FAILURE: Build failed with an exception.
-79:* What went wrong:
-81:> A failure occurred while executing org.jetbrains.kotlin.compilerRunner.btapi.BuildToolsApiCompilationWork
-85:> Run with --stacktrace option to get the stack trace.
-86:> Run with --info or --debug option to get more log output.
-87:> Run with --scan to get full insights.
-88:> Get more help at https://help.gradle.org.
+81:> Task :app:processDebugJavaRes
+82:> Task :app:mergeDebugJavaResource
+83:> Task :app:compileDebugJavaWithJavac
+84:> Task :app:bundleDebugClassesToRuntimeJar
+85:> Task :app:bundleDebugClassesToCompileJar
+87:> Task :app:compileDebugUnitTestKotlin
+90:> Task :app:compileDebugUnitTestJavaWithJavac NO-SOURCE
+91:> Task :app:processDebugUnitTestJavaRes
+92:> Task :app:dexBuilderDebug
+93:> Task :app:mergeDebugGlobalSynthetics
+94:> Task :app:mergeProjectDexDebug
+95:> Task :app:packageDebug
+96:> Task :app:assembleDebug
+97:> Task :app:createDebugApkListingFileRedirect
+99:> Task :app:testDebugUnitTest
+106:> Task :app:testDebugUnitTest FAILED
+111:FAILURE: Build failed with an exception.
+113:* What went wrong:
+115:> There were failing tests. See the report at: file:///home/runner/work/OpenFbx/OpenFbx/app/build/reports/tests/testDebugUnitTest/index.html
+118:> Run with --scan to get full insights.
