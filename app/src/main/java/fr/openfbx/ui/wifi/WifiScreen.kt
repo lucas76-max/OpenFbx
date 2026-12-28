@@ -9,7 +9,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import fr.openfbx.ui.components.PillButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -127,15 +127,16 @@ private fun AccessPointCard(
 
         HorizontalDivider()
 
-        TextButton(onClick = onToggleExpanded) {
-            Text(
-                when {
-                    expanded -> "Masquer les appareils"
-                    stations != null -> "Voir les appareils (${stations.size})"
-                    else -> "Voir les appareils connectés"
-                },
-            )
-        }
+        PillButton(
+            text = when {
+                expanded -> "Masquer les appareils"
+                stations != null -> "Voir les appareils (${stations.size})"
+                else -> "Voir les appareils connectés"
+            },
+            onClick = onToggleExpanded,
+            filled = false,
+            compact = true,
+        )
 
         if (expanded) {
             when {

@@ -14,15 +14,13 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Wifi
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import fr.openfbx.ui.components.ExpressiveTextField
+import fr.openfbx.ui.components.PillButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -108,25 +106,19 @@ private fun DiscoveryScreen(
                 InlineError(state.discoveryError)
             }
 
-            Button(
+            PillButton(
+                text = if (state.discovering) "Recherche en cours…" else "Rechercher ma Freebox",
                 onClick = onDiscover,
                 enabled = !state.discovering,
                 modifier = Modifier.fillMaxWidth(),
-            ) {
-                if (state.discovering) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.height(18.dp),
-                        strokeWidth = 2.dp,
-                        color = MaterialTheme.colorScheme.onPrimary,
-                    )
-                    Spacer(Modifier.width(10.dp))
-                }
-                Text(if (state.discovering) "Recherche en cours…" else "Rechercher ma Freebox")
-            }
+            )
 
-            OutlinedButton(onClick = { manualDialog = true }, modifier = Modifier.fillMaxWidth()) {
-                Text("Saisir une adresse")
-            }
+            PillButton(
+                text = "Saisir une adresse",
+                onClick = { manualDialog = true },
+                modifier = Modifier.fillMaxWidth(),
+                filled = false,
+            )
 
             state.discovered?.let { box ->
                 DiscoveredBoxCard(box = box, saving = state.saving, onContinue = onContinue)
@@ -170,9 +162,12 @@ private fun DiscoveredBoxCard(box: DiscoveredBox, saving: Boolean, onContinue: (
         InfoRow("Port HTTPS", box.httpsPort.toString())
         InfoRow("Domaine", box.apiDomain)
         Spacer(Modifier.height(4.dp))
-        Button(onClick = onContinue, enabled = !saving, modifier = Modifier.fillMaxWidth()) {
-            Text(if (saving) "Enregistrement…" else "Utiliser cette Freebox")
-        }
+        PillButton(
+            text = if (saving) "Enregistrement…" else "Utiliser cette Freebox",
+            onClick = onContinue,
+            enabled = !saving,
+            modifier = Modifier.fillMaxWidth(),
+        )
     }
 }
 
@@ -191,17 +186,17 @@ private fun ManualAddressDialog(onDismiss: () -> Unit, onConfirm: (String, Int?)
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                OutlinedTextField(
+                ExpressiveTextField(
                     value = host,
                     onValueChange = { host = it },
-                    label = { Text("Adresse (ex. 192.168.1.254)") },
+                    label = "Adresse (ex. 192.168.1.254)",
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                 )
-                OutlinedTextField(
+                ExpressiveTextField(
                     value = port,
                     onValueChange = { port = it.filter(Char::isDigit) },
-                    label = { Text("Port HTTPS (facultatif)") },
+                    label = "Port HTTPS (facultatif)",
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     modifier = Modifier.fillMaxWidth(),
@@ -209,13 +204,15 @@ private fun ManualAddressDialog(onDismiss: () -> Unit, onConfirm: (String, Int?)
             }
         },
         confirmButton = {
-            TextButton(
+            PillButton(
+                text = "Rechercher",
                 onClick = { onConfirm(host.trim(), port.toIntOrNull()) },
                 enabled = host.isNotBlank(),
-            ) { Text("Rechercher") }
+                compact = true,
+            )
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Annuler") }
+            PillButton(text = "Annuler", onClick = onDismiss, filled = false, compact = true)
         },
     )
 }
@@ -301,24 +298,34 @@ private fun PairingScreen(
             }
 
             if (!state.pairingStarted) {
-                Button(onClick = onStart, modifier = Modifier.fillMaxWidth()) {
-                    Text("Demander l'appairage")
-                }
+                PillButton(
+                    text = "Demander l'appairage",
+                    onClick = onStart,
+                    modifier = Modifier.fillMaxWidth(),
+                )
             } else if (!state.paired && state.pairingError == null) {
-                Button(onClick = onRestart, modifier = Modifier.fillMaxWidth()) {
-                    Text("Relancer la demande")
-                }
+                PillButton(
+                    text = "Relancer la demande",
+                    onClick = onRestart,
+                    modifier = Modifier.fillMaxWidth(),
+                )
             }
 
             if (state.pairingError != null) {
-                OutlinedButton(onClick = onRestart, modifier = Modifier.fillMaxWidth()) {
-                    Text("Réessayer")
-                }
+                PillButton(
+                    text = "Réessayer",
+                    onClick = onRestart,
+                    modifier = Modifier.fillMaxWidth(),
+                    filled = false,
+                )
             }
 
-            TextButton(onClick = onChangeBox, modifier = Modifier.fillMaxWidth()) {
-                Text("Choisir une autre Freebox")
-            }
+            PillButton(
+                text = "Choisir une autre Freebox",
+                onClick = onChangeBox,
+                modifier = Modifier.fillMaxWidth(),
+                filled = false,
+            )
 
             Text(
                 "Astuce : l'appairage se fait sur le réseau local. L'accès distant doit être activé " +

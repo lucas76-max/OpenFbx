@@ -82,11 +82,19 @@ class BoxRepository(
 
     // ----------------------------------------------------------------- appairage
 
-    suspend fun requestPairing(): PairingTicket = client().requestPairing(appName, appVersion, deviceName)
+    suspend fun requestPairing(): PairingTicket {
+        val ticket = client().requestPairing(appName, appVersion, deviceName)
+        // L'empreinte TLS est observée pendant la requête : on la persiste tout
+        // de suite pour que la reconnexion puisse vérifier le certificat.
+        observedPin()?.let { store.savePin(it) }
+        invalidateClient()
+        return ticket
+    }
 
     suspend fun pairingStatus(trackId: Int): PairingStatus = client().pairingStatus(trackId)
 
     suspend fun saveAppToken(token: String) {
+        observedPin()?.let { store.savePin(it) }
         store.saveAppToken(token)
         invalidateClient()
     }

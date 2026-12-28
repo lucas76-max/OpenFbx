@@ -4,7 +4,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.OutlinedButton
+import fr.openfbx.ui.components.PillButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -134,17 +134,13 @@ fun SystemScreen(
 
         Spacer(Modifier.height(4.dp))
 
-        OutlinedButton(
+        PillButton(
+            text = if (state.rebooting) "Redémarrage…" else "Redémarrer la Freebox",
             onClick = { confirmReboot = true },
             enabled = !state.rebooting,
             modifier = Modifier.fillMaxWidth(),
-        ) {
-            if (state.rebooting) {
-                CircularProgressIndicator(Modifier.height(16.dp), strokeWidth = 2.dp)
-                Spacer(Modifier.height(8.dp))
-            }
-            Text(if (state.rebooting) "Redémarrage…" else "Redémarrer la Freebox")
-        }
+            filled = false,
+        )
     }
 
     if (confirmReboot) {
