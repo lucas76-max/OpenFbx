@@ -20,6 +20,11 @@ android {
     }
 
     buildTypes {
+        // Le suffixe -m3e distingue l'APK de test (Material 3 Expressive) de la
+        // version publiée ; versionName et versionCode de release ne changent pas.
+        debug {
+            versionNameSuffix = "-m3e"
+        }
         release {
             isMinifyEnabled = false
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")

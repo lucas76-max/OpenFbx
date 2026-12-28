@@ -2,14 +2,14 @@ name: Android
 
 on:
   push:
-    branches: [ main ]
+    branches: [ main, feat/material3-expressive ]
     tags: [ 'v*' ]
   pull_request:
     branches: [ main ]
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: android-${{ github.ref }}
@@ -55,7 +55,29 @@ jobs:
           path: app/build/reports/tests/
           if-no-files-found: ignore
 
-  # Pas de job de release ici : un runner GitHub recrée un keystore debug à
+      # APK de test pour la branche Material 3 Expressive uniquement : release
+      # préliminaire (prerelease), jamais « latest », rien n'est publié en production.
+      - name: Publier l'APK de test (prerelease)
+        if: github.ref == 'refs/heads/feat/material3-expressive' && github.event_name == 'push'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: m3e-test-${{ github.run_number }}
+          target_commitish: ${{ github.sha }}
+          name: "OpenFbx M3 Expressive — test n°${{ github.run_number }}"
+          prerelease: true
+          make_latest: false
+          body: |
+            APK de test (debug) du portage Material 3 Expressive, construit par GitHub Actions.
+            Branche : `feat/material3-expressive` (commit `${{ github.sha }}`).
+
+            Installation : cette version de test est signée avec une clé de debug, elle ne
+            remplace donc pas l'application publiée. Désinstaller l'ancienne version ou
+            l'installer à côté après sauvegarde.
+          files: artifacts/openfbx-*-debug.apk
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  # Pas de job de release pour main ici : un runner GitHub recrée un keystore debug à
   # chaque exécution, donc l'APK publié aurait une signature différente à
   # chaque tag et ne pourrait pas mettre à jour l'application installée.
   # La CI valide le build et expose l'APK en artefact ; les releases sont
