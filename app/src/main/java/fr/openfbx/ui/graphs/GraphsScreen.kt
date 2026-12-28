@@ -27,6 +27,7 @@ import fr.openfbx.ui.components.InfoRow
 import fr.openfbx.ui.components.InlineError
 import fr.openfbx.ui.components.LineChart
 import fr.openfbx.ui.components.LoadingPane
+import fr.openfbx.ui.components.PillButton
 import fr.openfbx.ui.components.ScreenScaffold
 import fr.openfbx.ui.components.SectionCard
 import fr.openfbx.ui.formatBytes
@@ -98,9 +99,11 @@ fun GraphsScreen(
                     )
                 }
             }
-            Button(onClick = viewModel::loadSeries, modifier = Modifier.fillMaxWidth()) {
-                Text("Tracer la courbe")
-            }
+            PillButton(
+                text = "Tracer la courbe",
+                onClick = viewModel::loadSeries,
+                modifier = Modifier.fillMaxWidth(),
+            )
         }
 
         state.seriesError?.let { message ->

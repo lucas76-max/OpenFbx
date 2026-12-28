@@ -58,17 +58,17 @@ class DiscoveryClient {
     }
 
     suspend fun discoverDefaultHost(): DiscoveredBox =
-        discover("mafreebox.freebox.fr", https = false, port = null)
+        discover("mafreebox.freebox.fr", https = false, port = null, local = true)
 
-    suspend fun discover(host: String, https: Boolean, port: Int? = null): DiscoveredBox {
+    suspend fun discover(host: String, https: Boolean, port: Int? = null, local: Boolean = false): DiscoveredBox {
         val cleanHost = host.trim().removePrefix("http://").removePrefix("https://").trimEnd('/')
         if (cleanHost.isEmpty()) throw FreeboxException("invalid_response", "Adresse de Freebox vide.")
         val scheme = if (https) "https" else "http"
         val authority = if (port != null) "$cleanHost:$port" else cleanHost
-        return discoverUrl("$scheme://$authority/api_version", cleanHost)
+        return discoverUrl("$scheme://$authority/api_version", cleanHost, port, local || isLocalHost(cleanHost))
     }
 
-    private suspend fun discoverUrl(url: String, host: String): DiscoveredBox = withContext(Dispatchers.IO) {
+    private suspend fun discoverUrl(url: String, host: String, port: Int?, local: Boolean): DiscoveredBox = withContext(Dispatchers.IO) {
         val client = if (url.startsWith("https")) tlsClient else plainClient
         val request = Request.Builder().url(url).get().build()
 
@@ -86,9 +86,12 @@ class DiscoveryClient {
         }
 
         val info = thinkParse(body)
+        // Sur le réseau local, le port HTTPS renvoyé par la Freebox correspond à
+        // l'accès distant (NAT). L'accès local se fait toujours sur le port 443.
+        val httpsPort = if (port != null) port else if (local) 443 else (info.httpsPort ?: 443)
         DiscoveredBox(
             host = host,
-            httpsPort = info.httpsPort ?: 443,
+            httpsPort = httpsPort,
             apiBaseUrl = info.apiBaseUrl,
             apiVersion = info.apiVersion,
             apiDomain = info.apiDomain,
@@ -98,6 +101,19 @@ class DiscoveryClient {
             uid = info.uid,
             httpsAvailable = info.httpsAvailable,
         )
+    }
+
+    /** Une adresse locale (mafreebox.freebox.fr ou IP privée) utilise le port HTTPS local 443. */
+    private fun isLocalHost(host: String): Boolean {
+        if (host.equals("mafreebox.freebox.fr", ignoreCase = true)) return true
+        if (host.equals("localhost", ignoreCase = true)) return true
+        val parts = host.split('.')
+        if (parts.size != 4 || parts.any { it.toIntOrNull() == null }) return false
+        val a = parts[0].toInt()
+        val b = parts[1].toInt()
+        return a == 10 ||
+            (a == 172 && b in 16..31) ||
+            (a == 192 && b == 168)
     }
 
     /** `/api_version` renvoie l'objet nu ; certaines box l'enveloppent dans `result`. */

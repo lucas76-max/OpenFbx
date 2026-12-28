@@ -41,6 +41,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import fr.openfbx.core.log.AppLog
 import fr.openfbx.ui.components.InlineNotice
+import fr.openfbx.ui.components.PillButton
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -121,17 +122,22 @@ fun LogsScreen(
                 Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Button(
+                PillButton(
+                    text = "Copier",
                     onClick = {
                         clipboard.setText(AnnotatedString(viewModel.asText()))
                         notice = "Journal copié dans le presse-papiers."
                     },
                     modifier = Modifier.weight(1f),
-                ) { Text("Copier", maxLines = 1) }
-                OutlinedButton(
+                    compact = true,
+                )
+                PillButton(
+                    text = "Enregistrer",
                     onClick = { saveLauncher.launch("openfbx-journal.txt") },
                     modifier = Modifier.weight(1f),
-                ) { Text("Enregistrer", maxLines = 1) }
+                    filled = false,
+                    compact = true,
+                )
             }
 
             if (entries.isEmpty()) {
