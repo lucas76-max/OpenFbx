@@ -1,3 +1,4 @@
+# Diagnostic : en cas d'échec, les erreurs de compilation sont écrites dans ci-errors.txt.
 name: Android
 
 on:
@@ -44,7 +45,7 @@ jobs:
           git config user.name "OpenFbx CI"
           git config user.email "ci@openfbx.local"
           git add -f ci-errors.txt
-          git commit -m "[skip ci] erreurs CI" || exit 0
+          git commit -m "CI: erreurs de compilation" || exit 0
           git push || true
 
       - name: Nommer l'APK
