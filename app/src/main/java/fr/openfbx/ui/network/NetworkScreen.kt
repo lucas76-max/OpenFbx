@@ -16,7 +16,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.PowerSettingsNew
+import androidx.compose.material.icons.filled.Public
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.ShowChart
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CardDefaults
@@ -51,13 +53,16 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import fr.openfbx.core.data.dto.LanHost
 import fr.openfbx.core.data.dto.StaticLease
+import fr.openfbx.ui.components.ConnectedButtonGroup
 import fr.openfbx.ui.components.Dot
 import fr.openfbx.ui.components.EmptyPane
 import fr.openfbx.ui.components.InfoRow
 import fr.openfbx.ui.components.InlineError
 import fr.openfbx.ui.components.InlineNotice
 import fr.openfbx.ui.components.LoadingPane
+import fr.openfbx.ui.components.PillButton
 import fr.openfbx.ui.components.PillTone
+import fr.openfbx.ui.components.ScreenScaffold
 import fr.openfbx.ui.components.SectionCard
 import fr.openfbx.ui.components.StatusPill
 import fr.openfbx.ui.formatBytes
@@ -66,11 +71,14 @@ import fr.openfbx.ui.formatRate
 import fr.openfbx.ui.formatTimestamp
 import fr.openfbx.ui.formatUptime
 import fr.openfbx.ui.humanMedia
+import fr.openfbx.ui.theme.ShapeBadge
 import kotlinx.coroutines.delay
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun NetworkScreen(viewModel: NetworkViewModel = viewModel()) {
+fun NetworkScreen(
+    onOpenGraphs: (() -> Unit)? = null,
+    viewModel: NetworkViewModel = viewModel(),
+) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     var tab by rememberSaveable { mutableIntStateOf(0) }
     var selectedHost by remember { mutableStateOf<LanHost?>(null) }
@@ -84,60 +92,31 @@ fun NetworkScreen(viewModel: NetworkViewModel = viewModel()) {
         }
     }
 
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text("Réseau") },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = androidx.compose.ui.graphics.Color.Transparent,
-                    scrolledContainerColor = androidx.compose.ui.graphics.Color.Transparent,
-                ),
-                actions = {
-                    IconButton(onClick = viewModel::refresh) {
-                        Icon(Icons.Filled.Refresh, contentDescription = "Actualiser")
-                    }
-                },
-            )
-        },
-    ) { padding ->
-        Column(Modifier.fillMaxSize().padding(padding)) {
-            TabRow(selectedTabIndex = tab) {
-                listOf("Connexion", "Appareils", "DHCP").forEachIndexed { index, label ->
-                    Tab(
-                        selected = tab == index,
-                        onClick = { tab = index },
-                        text = { Text(label) },
-                    )
-                }
-            }
+    ScreenScaffold(title = "Réseau", onRefresh = viewModel::refresh) {
+        state.message?.let { InlineNotice(it) }
+        state.error?.let { InlineError(it) { viewModel.refresh() } }
 
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .verticalScroll(rememberScrollState())
-                    .padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                state.message?.let { InlineNotice(it) }
-                state.error?.let { InlineError(it) { viewModel.refresh() } }
+        ConnectedButtonGroup(
+            options = listOf("Connexion", "Appareils", "DHCP"),
+            selected = tab,
+            onSelect = { tab = it },
+        )
 
-                if (state.loading) {
-                    LoadingPane()
-                } else {
-                    when (tab) {
-                        0 -> ConnectionTab(state)
-                        1 -> HostsTab(
-                            state = state,
-                            onWake = viewModel::wakeOnLan,
-                            onSelect = { selectedHost = it },
-                        )
-                        else -> DhcpTab(
-                            state = state,
-                            onAddLease = viewModel::addStaticLease,
-                            onDeleteLease = viewModel::deleteStaticLease,
-                        )
-                    }
-                }
+        if (state.loading) {
+            LoadingPane()
+        } else {
+            when (tab) {
+                0 -> ConnectionTab(state, onOpenGraphs)
+                1 -> HostsTab(
+                    state = state,
+                    onWake = viewModel::wakeOnLan,
+                    onSelect = { selectedHost = it },
+                )
+                else -> DhcpTab(
+                    state = state,
+                    onAddLease = viewModel::addStaticLease,
+                    onDeleteLease = viewModel::deleteStaticLease,
+                )
             }
         }
     }
@@ -154,7 +133,7 @@ fun NetworkScreen(viewModel: NetworkViewModel = viewModel()) {
 }
 
 @Composable
-private fun ConnectionTab(state: NetworkUiState) {
+private fun ConnectionTab(state: NetworkUiState, onOpenGraphs: (() -> Unit)?) {
     val connection = state.connection
     if (connection == null) {
         EmptyPane("État de la connexion indisponible.")
@@ -163,12 +142,25 @@ private fun ConnectionTab(state: NetworkUiState) {
 
     SectionCard(title = "Connexion Internet") {
         Row(verticalAlignment = Alignment.CenterVertically) {
+            ShapeBadge(
+                shapeKey = "Cookie9Sided",
+                icon = Icons.Filled.Public,
+                size = 46.dp,
+            )
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text(humanMedia(connection.media), style = MaterialTheme.typography.titleMedium)
+                Text(
+                    "Connexion Internet",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Spacer(Modifier.width(8.dp))
             StatusPill(
                 text = if (connection.isUp) "connectée" else "hors ligne",
                 tone = if (connection.isUp) PillTone.POSITIVE else PillTone.NEGATIVE,
             )
-            Spacer(Modifier.width(8.dp))
-            Text(humanMedia(connection.media), style = MaterialTheme.typography.bodyMedium)
         }
         InfoRow("Type de lien", connection.type)
         InfoRow("Adresse IPv4", connection.ipv4, mono = true)
@@ -177,6 +169,14 @@ private fun ConnectionTab(state: NetworkUiState) {
         InfoRow("Débit maximal ↑", formatLinkSpeed(connection.bandwidthUp))
         InfoRow("Débit instantané", "${formatBytes(connection.rateDown)}/s ↓ · ${formatBytes(connection.rateUp)}/s ↑")
         InfoRow("Trafic depuis le démarrage", "${formatBytes(connection.bytesDown)} ↓ · ${formatBytes(connection.bytesUp)} ↑")
+        if (onOpenGraphs != null) {
+            PillButton(
+                text = "Voir les courbes",
+                onClick = onOpenGraphs,
+                icon = Icons.Filled.ShowChart,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
     }
 
     state.ftth?.let { ftth ->
