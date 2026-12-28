@@ -5,36 +5,36 @@ import android.net.Uri
 import android.provider.OpenableColumns
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.InsertDriveFile
-import androidx.compose.material.icons.filled.ArrowUpward
+import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.CreateNewFolder
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.NoteAdd
 import androidx.compose.material.icons.filled.Upload
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -46,6 +46,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -53,16 +54,24 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import fr.openfbx.core.data.dto.FileEntry
 import fr.openfbx.ui.components.EmptyPane
+import fr.openfbx.ui.components.ExpressiveFilterChip
+import fr.openfbx.ui.components.ExpressiveSheet
+import fr.openfbx.ui.components.ExpressiveTextField
+import fr.openfbx.ui.components.FabAction
+import fr.openfbx.ui.components.FabMenu
+import fr.openfbx.ui.components.FloatingToolbar
+import fr.openfbx.ui.components.InfoRow
 import fr.openfbx.ui.components.InlineError
 import fr.openfbx.ui.components.InlineNotice
 import fr.openfbx.ui.components.LoadingPane
-import fr.openfbx.ui.components.PillTone
+import fr.openfbx.ui.components.PillButton
 import fr.openfbx.ui.components.ScreenScaffold
-import fr.openfbx.ui.components.SectionCard
-import fr.openfbx.ui.components.StatusPill
+import fr.openfbx.ui.components.TonalIconButton
+import fr.openfbx.ui.components.ToolbarAction
 import fr.openfbx.ui.formatBytes
 import fr.openfbx.ui.formatDateShort
 import fr.openfbx.ui.formatTimestamp
+import fr.openfbx.ui.theme.ShapeBadge
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -75,6 +84,7 @@ fun FilesScreen(viewModel: FilesViewModel = viewModel()) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
 
+    var fabOpen by rememberSaveable { mutableStateOf(false) }
     var newFolderDialog by rememberSaveable { mutableStateOf(false) }
     var newFileDialog by rememberSaveable { mutableStateOf(false) }
     var renameTarget by remember { mutableStateOf<FileEntry?>(null) }
@@ -99,107 +109,151 @@ fun FilesScreen(viewModel: FilesViewModel = viewModel()) {
         }
     }
 
-    ScreenScaffold(
-        title = "Fichiers",
-        onRefresh = viewModel::refresh,
-        actions = {
-            IconButton(onClick = { newFileDialog = true }, enabled = !state.busy && !state.uploading) {
-                Icon(Icons.Filled.NoteAdd, contentDescription = "Nouveau fichier")
-            }
-            IconButton(onClick = { newFolderDialog = true }, enabled = !state.busy && !state.uploading) {
-                Icon(Icons.Filled.CreateNewFolder, contentDescription = "Nouveau dossier")
-            }
-            IconButton(
-                onClick = { uploadLauncher.launch(arrayOf("*/*")) },
-                enabled = !state.busy && !state.uploading,
-            ) {
-                Icon(Icons.Filled.Upload, contentDescription = "Envoyer un fichier")
-            }
-        },
-    ) {
-        state.message?.let { InlineNotice(it) }
-        state.error?.let { InlineError(it) { viewModel.refresh() } }
-        localError?.let { InlineError(it) { localError = null } }
+    val canEdit = !state.busy && !state.uploading
+    val folderTitle = state.crumbs.lastOrNull() ?: "Fichiers"
 
-        if (state.uploading) {
-            SectionCard(title = "Envoi en cours") {
-                Text(
-                    text = state.uploadingName ?: "fichier",
-                    style = MaterialTheme.typography.bodyMedium,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
+    Box(Modifier.fillMaxSize()) {
+        ScreenScaffold(title = "Fichiers", onRefresh = viewModel::refresh) {
+            state.message?.let { InlineNotice(it) }
+            state.error?.let { InlineError(it) { viewModel.refresh() } }
+            localError?.let { InlineError(it) { localError = null } }
+
+            if (state.uploading) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(28.dp))
+                        .background(MaterialTheme.colorScheme.surfaceContainerLow)
+                        .padding(18.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Text("Envoi en cours", style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        text = state.uploadingName ?: "fichier",
+                        style = MaterialTheme.typography.bodyMedium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    LinearProgressIndicator(
+                        progress = { state.uploadProgress ?: 0f },
+                        modifier = Modifier.fillMaxWidth(),
+                        color = MaterialTheme.colorScheme.primary,
+                        trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                    )
+                    Text(
+                        text = "${((state.uploadProgress ?: 0f) * 100).toInt()} %",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+
+            // Fil d'Ariane en chips : 12 dp → pilule pour le dossier courant.
+            Row(
+                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                ExpressiveFilterChip(
+                    text = "Racine",
+                    selected = state.isRoot,
+                    onClick = { viewModel.open("") },
                 )
-                LinearProgressIndicator(
-                    progress = { state.uploadProgress ?: 0f },
-                    modifier = Modifier.fillMaxWidth(),
+                state.crumbs.forEachIndexed { index, label ->
+                    ExpressiveFilterChip(
+                        text = label,
+                        selected = index == state.crumbs.lastIndex,
+                        onClick = { viewModel.open(state.crumbs.take(index + 1).joinToString("/")) },
+                    )
+                }
+            }
+
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Text(
+                    text = "${state.entries.size} élément(s)",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Text(
-                    text = "${((state.uploadProgress ?: 0f) * 100).toInt()} %",
+                    text = "Disque de la Freebox",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-        }
 
-        Breadcrumbs(
-            path = state.path,
-            crumbs = state.crumbs,
-            onOpen = { index -> viewModel.open(state.crumbs.take(index + 1).joinToString("/")) },
-        )
+            if (state.loading) {
+                LoadingPane("Lecture du dossier…")
+                return@ScreenScaffold
+            }
 
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            if (!state.isRoot) {
-                OutlinedButton(onClick = viewModel::up) {
-                    Icon(Icons.Filled.ArrowUpward, contentDescription = null)
-                    Spacer(Modifier.width(6.dp))
-                    Text("Parent")
+            if (state.entries.isEmpty()) {
+                EmptyPane("Ce dossier est vide.")
+                return@ScreenScaffold
+            }
+
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(28.dp))
+                    .background(MaterialTheme.colorScheme.surfaceContainerLow)
+                    .padding(vertical = 6.dp),
+            ) {
+                state.entries.forEachIndexed { index, entry ->
+                    if (index > 0) {
+                        HorizontalDivider(
+                            modifier = Modifier.padding(start = 68.dp),
+                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
+                        )
+                    }
+                    FileRow(
+                        entry = entry,
+                        enabled = canEdit,
+                        onOpen = {
+                            if (entry.isDir) viewModel.openEntry(entry) else detailTarget = entry
+                        },
+                        onDetails = { detailTarget = entry },
+                        onRename = { renameTarget = entry },
+                        onDelete = { deleteTarget = entry },
+                    )
                 }
             }
-            Text(
-                text = "${state.entries.size} élément(s)",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+        }
+
+        if (state.isRoot) {
+            FabMenu(
+                expanded = fabOpen,
+                onToggle = { fabOpen = !fabOpen },
+                onDismiss = { fabOpen = false },
+                actions = listOf(
+                    FabAction("Nouveau dossier", Icons.Filled.CreateNewFolder) {
+                        fabOpen = false
+                        newFolderDialog = true
+                    },
+                    FabAction("Nouveau fichier", Icons.Filled.NoteAdd) {
+                        fabOpen = false
+                        newFileDialog = true
+                    },
+                    FabAction("Envoyer un fichier", Icons.Filled.Upload) {
+                        fabOpen = false
+                        uploadLauncher.launch(arrayOf("*/*"))
+                    },
+                ),
+            )
+        } else {
+            FloatingToolbar(
+                title = folderTitle,
+                actions = listOf(
+                    ToolbarAction(Icons.AutoMirrored.Filled.ArrowBack, "Dossier parent", { viewModel.up() }, primary = true),
+                    ToolbarAction(Icons.Filled.CreateNewFolder, "Nouveau dossier", { newFolderDialog = true }, enabled = canEdit),
+                    ToolbarAction(Icons.Filled.NoteAdd, "Nouveau fichier", { newFileDialog = true }, enabled = canEdit),
+                    ToolbarAction(Icons.Filled.Upload, "Envoyer un fichier", { uploadLauncher.launch(arrayOf("*/*")) }, enabled = canEdit),
+                ),
+                modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 10.dp),
             )
         }
-
-        if (state.loading) {
-            LoadingPane("Lecture du dossier…")
-            return@ScreenScaffold
-        }
-
-        if (state.entries.isEmpty()) {
-            EmptyPane("Ce dossier est vide.")
-            return@ScreenScaffold
-        }
-
-        SectionCard {
-            state.entries.forEachIndexed { index, entry ->
-                if (index > 0) HorizontalDivider()
-                FileRow(
-                    entry = entry,
-                    enabled = !state.busy && !state.uploading,
-                    onOpen = {
-                        if (entry.isDir) viewModel.openEntry(entry) else detailTarget = entry
-                    },
-                    onDetails = { detailTarget = entry },
-                    onRename = { renameTarget = entry },
-                    onDelete = { deleteTarget = entry },
-                )
-            }
-        }
-
-        Spacer(Modifier.height(16.dp))
-        Text(
-            "Touchez un dossier pour l'ouvrir, un fichier pour sa fiche. Les envois passent par le " +
-                "WebSocket d'upload de la Freebox et écrasent un fichier de même nom.",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Spacer(Modifier.height(16.dp))
     }
 
     if (newFolderDialog) {
-        NameDialog(
+        NameSheet(
             title = "Nouveau dossier",
             label = "Nom du dossier",
             initial = "",
@@ -213,7 +267,7 @@ fun FilesScreen(viewModel: FilesViewModel = viewModel()) {
     }
 
     if (newFileDialog) {
-        NewFileDialog(
+        NewFileSheet(
             onDismiss = { newFileDialog = false },
             onConfirm = { name, content ->
                 newFileDialog = false
@@ -223,7 +277,7 @@ fun FilesScreen(viewModel: FilesViewModel = viewModel()) {
     }
 
     renameTarget?.let { entry ->
-        NameDialog(
+        NameSheet(
             title = "Renommer",
             label = "Nouveau nom",
             initial = entry.displayName,
@@ -237,82 +291,77 @@ fun FilesScreen(viewModel: FilesViewModel = viewModel()) {
     }
 
     detailTarget?.let { entry ->
-        AlertDialog(
-            onDismissRequest = { detailTarget = null },
-            title = { Text(entry.displayName, maxLines = 2, overflow = TextOverflow.Ellipsis) },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(
-                        if (entry.isDir) "Dossier" else "Fichier",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    if (!entry.isDir) {
-                        Text("Taille : ${formatBytes(entry.size)}", style = MaterialTheme.typography.bodyMedium)
-                    }
-                    Text(
-                        "Modifié le ${formatTimestamp(entry.mtime?.let { if (it > 10_000_000_000L) it / 1000 else it })}",
-                        style = MaterialTheme.typography.bodyMedium,
-                    )
-                }
-            },
-            confirmButton = { TextButton(onClick = { detailTarget = null }) { Text("Fermer") } },
-            dismissButton = {
-                TextButton(onClick = {
+        ExpressiveSheet(onDismiss = { detailTarget = null }) {
+            Text(
+                text = entry.displayName,
+                style = MaterialTheme.typography.headlineSmall,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                text = if (entry.isDir) "Dossier" else "Fichier",
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            if (!entry.isDir) {
+                InfoRow("Taille", formatBytes(entry.size))
+            }
+            InfoRow(
+                "Modifié le",
+                formatTimestamp(entry.mtime?.let { if (it > 10_000_000_000L) it / 1000 else it }),
+            )
+            PillButton(
+                text = "Renommer",
+                onClick = {
                     renameTarget = entry
                     detailTarget = null
-                }) { Text("Renommer") }
-            },
-        )
+                },
+                filled = false,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            PillButton(
+                text = "Fermer",
+                onClick = { detailTarget = null },
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
     }
 
     deleteTarget?.let { entry ->
-        AlertDialog(
-            onDismissRequest = { deleteTarget = null },
-            title = { Text(if (entry.isDir) "Supprimer ce dossier ?" else "Supprimer ce fichier ?") },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(entry.displayName, style = MaterialTheme.typography.bodyMedium)
-                    Text(
-                        if (entry.isDir) {
-                            "Le dossier et tout son contenu seront effacés définitivement du disque de la Freebox."
-                        } else {
-                            "Le fichier sera effacé définitivement du disque de la Freebox."
-                        },
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = {
+        ExpressiveSheet(onDismiss = { deleteTarget = null }) {
+            Text(
+                text = if (entry.isDir) "Supprimer ce dossier ?" else "Supprimer ce fichier ?",
+                style = MaterialTheme.typography.headlineSmall,
+            )
+            Text(entry.displayName, style = MaterialTheme.typography.bodyMedium)
+            Text(
+                if (entry.isDir) {
+                    "Le dossier et tout son contenu seront effacés définitivement du disque de la Freebox."
+                } else {
+                    "Le fichier sera effacé définitivement du disque de la Freebox."
+                },
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            PillButton(
+                text = "Supprimer",
+                onClick = {
                     deleteTarget = null
                     viewModel.delete(entry)
-                }) { Text("Supprimer") }
-            },
-            dismissButton = { TextButton(onClick = { deleteTarget = null }) { Text("Annuler") } },
-        )
+                },
+                container = MaterialTheme.colorScheme.errorContainer,
+                content = MaterialTheme.colorScheme.onErrorContainer,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            TextButton(onClick = { deleteTarget = null }, modifier = Modifier.align(Alignment.CenterHorizontally)) {
+                Text("Annuler")
+            }
+        }
     }
 }
 
-@Composable
-private fun Breadcrumbs(path: String, crumbs: List<String>, onOpen: (Int) -> Unit) {
-    Row(
-        modifier = Modifier.horizontalScroll(rememberScrollState()),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        TextButton(onClick = { onOpen(-1) }) { Text("Racine") }
-        crumbs.forEachIndexed { index, label ->
-            Text("/", color = MaterialTheme.colorScheme.onSurfaceVariant)
-            TextButton(onClick = { onOpen(index) }) {
-                Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
-        }
-        if (path.isNotBlank() && crumbs.isEmpty()) {
-            Text(path, style = MaterialTheme.typography.bodySmall)
-        }
-    }
-}
+private fun entryMtimeSeconds(entry: FileEntry): Long? =
+    entry.mtime?.let { if (it > 10_000_000_000L) it / 1000 else it }
 
 @Composable
 private fun FileRow(
@@ -329,42 +378,50 @@ private fun FileRow(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(enabled = enabled, onClick = onOpen)
-            .padding(vertical = 4.dp),
+            .padding(horizontal = 14.dp, vertical = 9.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(
-            imageVector = if (entry.isDir) Icons.Filled.Folder else Icons.AutoMirrored.Filled.InsertDriveFile,
-            contentDescription = null,
-            tint = if (entry.isDir) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.size(22.dp),
+        ShapeBadge(
+            shapeKey = if (entry.isDir) "Cookie4Sided" else "Circle",
+            icon = if (entry.isDir) Icons.Filled.Folder else Icons.AutoMirrored.Filled.InsertDriveFile,
+            size = 42.dp,
+            container = if (entry.isDir) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHighest,
+            content = if (entry.isDir) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Text(
                 text = entry.displayName,
-                style = MaterialTheme.typography.bodyMedium,
+                style = MaterialTheme.typography.titleSmall,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
                 text = if (entry.isDir) "Dossier" else listOfNotNull(
                     formatBytes(entry.size),
-                    formatDateShort(entry.mtime?.let { if (it > 10_000_000_000L) it / 1000 else it }),
+                    formatDateShort(entryMtimeSeconds(entry)),
                 ).joinToString(" · "),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
         }
-
         if (entry.isDir) {
-            StatusPill(text = "ouvrir", tone = PillTone.NEUTRAL)
-            Spacer(Modifier.width(4.dp))
+            Icon(
+                Icons.Filled.ChevronRight,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.width(20.dp),
+            )
         }
-
-        Column {
-            IconButton(onClick = { menuOpen = true }, enabled = enabled) {
-                Icon(Icons.Filled.MoreVert, contentDescription = "Actions")
-            }
+        Box {
+            TonalIconButton(
+                icon = Icons.Filled.MoreVert,
+                contentDescription = "Actions",
+                onClick = { menuOpen = true },
+                enabled = enabled,
+            )
             DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
                 DropdownMenuItem(
                     text = { Text("Détails") },
@@ -393,7 +450,7 @@ private fun FileRow(
 }
 
 @Composable
-private fun NameDialog(
+private fun NameSheet(
     title: String,
     label: String,
     initial: String,
@@ -403,64 +460,61 @@ private fun NameDialog(
 ) {
     var value by remember(initial) { mutableStateOf(initial) }
 
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(title) },
-        text = {
-            OutlinedTextField(
-                value = value,
-                onValueChange = { value = it },
-                label = { Text(label) },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth(),
-            )
-        },
-        confirmButton = {
-            TextButton(onClick = { onConfirm(value.trim()) }, enabled = value.isNotBlank()) {
-                Text(confirmLabel)
-            }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Annuler") } },
-    )
+    ExpressiveSheet(onDismiss = onDismiss) {
+        Text(title, style = MaterialTheme.typography.headlineSmall)
+        ExpressiveTextField(
+            value = value,
+            onValueChange = { value = it },
+            label = label,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        PillButton(
+            text = confirmLabel,
+            onClick = { onConfirm(value.trim()) },
+            enabled = value.isNotBlank(),
+            modifier = Modifier.fillMaxWidth(),
+        )
+        TextButton(onClick = onDismiss, modifier = Modifier.align(Alignment.CenterHorizontally)) {
+            Text("Annuler")
+        }
+    }
 }
 
 @Composable
-private fun NewFileDialog(onDismiss: () -> Unit, onConfirm: (String, String) -> Unit) {
+private fun NewFileSheet(onDismiss: () -> Unit, onConfirm: (String, String) -> Unit) {
     var name by remember { mutableStateOf("") }
     var content by remember { mutableStateOf("") }
 
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("Nouveau fichier") },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                OutlinedTextField(
-                    value = name,
-                    onValueChange = { name = it },
-                    label = { Text("Nom (ex. notes.txt)") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                OutlinedTextField(
-                    value = content,
-                    onValueChange = { content = it },
-                    label = { Text("Contenu (facultatif)") },
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                Text(
-                    "Le fichier est créé dans le dossier affiché.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = { onConfirm(name.trim(), content) }, enabled = name.isNotBlank()) {
-                Text("Créer")
-            }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Annuler") } },
-    )
+    ExpressiveSheet(onDismiss = onDismiss) {
+        Text("Nouveau fichier", style = MaterialTheme.typography.headlineSmall)
+        ExpressiveTextField(
+            value = name,
+            onValueChange = { name = it },
+            label = "Nom (ex. notes.txt)",
+            modifier = Modifier.fillMaxWidth(),
+        )
+        ExpressiveTextField(
+            value = content,
+            onValueChange = { content = it },
+            label = "Contenu (facultatif)",
+            singleLine = false,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Text(
+            "Le fichier est créé dans le dossier affiché.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        PillButton(
+            text = "Créer",
+            onClick = { onConfirm(name.trim(), content) },
+            enabled = name.isNotBlank(),
+            modifier = Modifier.fillMaxWidth(),
+        )
+        TextButton(onClick = onDismiss, modifier = Modifier.align(Alignment.CenterHorizontally)) {
+            Text("Annuler")
+        }
+    }
 }
 
 /** Nom lisible d'un document choisi dans le sélecteur Android. */
