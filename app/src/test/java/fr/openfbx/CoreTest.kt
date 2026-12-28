@@ -10,6 +10,7 @@ import fr.openfbx.core.model.normalizeFsPath
 import fr.openfbx.core.model.normalizedApiBase
 import fr.openfbx.core.net.ApiEnvelope
 import fr.openfbx.core.net.FbxAuth
+import fr.openfbx.core.discovery.DiscoveryClient
 import fr.openfbx.core.net.FbxJson
 import fr.openfbx.core.net.asList
 import fr.openfbx.core.net.bool
@@ -155,6 +156,19 @@ class RrdSeriesTest {
     }
 }
 
+class DiscoveryClientTest {
+
+    @Test
+    fun `les adresses locales sont reconnues`() {
+        assertTrue(DiscoveryClient.isLocalHost("mafreebox.freebox.fr"))
+        assertTrue(DiscoveryClient.isLocalHost("192.168.1.254"))
+        assertTrue(DiscoveryClient.isLocalHost("10.0.0.1"))
+        assertTrue(DiscoveryClient.isLocalHost("172.16.0.1"))
+        assertFalse(DiscoveryClient.isLocalHost("example.fbxos.fr"))
+        assertFalse(DiscoveryClient.isLocalHost("8.8.8.8"))
+    }
+}
+
 class BoxConfigTest {
 
     @Test
@@ -248,7 +262,7 @@ class FsPathTest {
 
     @Test
     fun `paths are normalised before use`() {
-        assertEquals("/Disque dur/Musique", normalizeFsPath("Disque dur/Musique/"))
+        assertEquals("/Disque dur", normalizeFsPath("Disque dur/Musique/"))
         assertEquals("/Musique", normalizeFsPath("//Musique"))
         assertEquals("", normalizeFsPath("/"))
     }

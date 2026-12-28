@@ -104,7 +104,8 @@ class DiscoveryClient {
     }
 
     /** Une adresse locale (mafreebox.freebox.fr ou IP privée) utilise le port HTTPS local 443. */
-    private fun isLocalHost(host: String): Boolean {
+    companion object {
+        internal fun isLocalHost(host: String): Boolean {
         if (host.equals("mafreebox.freebox.fr", ignoreCase = true)) return true
         if (host.equals("localhost", ignoreCase = true)) return true
         val parts = host.split('.')
@@ -114,6 +115,7 @@ class DiscoveryClient {
         return a == 10 ||
             (a == 172 && b in 16..31) ||
             (a == 192 && b == 168)
+        }
     }
 
     /** `/api_version` renvoie l'objet nu ; certaines box l'enveloppent dans `result`. */
