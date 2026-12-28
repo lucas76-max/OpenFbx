@@ -11,11 +11,14 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -49,6 +52,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import fr.openfbx.ui.theme.ShapeBadge
@@ -73,9 +77,12 @@ fun ScreenScaffold(
         Column(
             modifier = Modifier
                 .fillMaxSize()
+                .statusBarsPadding()
+                .navigationBarsPadding()
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 20.dp)
                 .padding(top = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
@@ -106,9 +113,8 @@ fun ScreenScaffold(
                     )
                 }
             }
-            Spacer(Modifier.height(12.dp))
             content()
-            Spacer(Modifier.height(24.dp))
+            Spacer(Modifier.height(12.dp))
         }
     }
 }
@@ -180,6 +186,7 @@ fun TonalStatTile(
     val interaction = remember { MutableInteractionSource() }
     Column(
         modifier = modifier
+            .defaultMinSize(minHeight = 196.dp)
             .clip(RoundedCornerShape(32.dp))
             .background(container)
             .then(
@@ -223,6 +230,8 @@ fun TonalStatTile(
                 text = caption,
                 style = MaterialTheme.typography.bodySmall,
                 color = content.copy(alpha = 0.78f),
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
             )
         }
     }
@@ -296,9 +305,31 @@ fun InfoRow(
     value: String?,
     mono: Boolean = false,
 ) {
+    // Les valeurs longues (adresse, empreinte) passent sous le libellé :
+    // le libellé n'est jamais écrasé sur une colonne d'un caractère.
+    if (mono) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Text(
+                text = value ?: "—",
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = MaterialTheme.typography.labelLarge.fontWeight,
+                fontFamily = FontFamily.Monospace,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+        }
+        return
+    }
     Row(
         modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.Top,
     ) {
         Text(
@@ -307,14 +338,15 @@ fun InfoRow(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.weight(1f),
         )
-        Spacer(Modifier.width(12.dp))
         Text(
             text = value ?: "—",
             style = MaterialTheme.typography.bodyMedium,
             fontWeight = MaterialTheme.typography.labelLarge.fontWeight,
-            fontFamily = if (mono) FontFamily.Monospace else null,
+            color = MaterialTheme.colorScheme.onSurface,
+            textAlign = TextAlign.End,
             overflow = TextOverflow.Ellipsis,
             maxLines = 2,
+            modifier = Modifier.weight(1f),
         )
     }
 }
