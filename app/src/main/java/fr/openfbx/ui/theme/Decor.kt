@@ -1,143 +1,127 @@
 package fr.openfbx.ui.theme
 
-import androidx.compose.foundation.Canvas
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.foundation.background
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Palette
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import kotlin.math.PI
-import kotlin.math.cos
-import kotlin.math.sin
 
 /**
- * Halo de couleur en haut de chaque page.
- *
- * La teinte Material choisie émane du centre-gauche, puis se diffuse vers la
- * droite et le bas jusqu'à se fondre dans la couleur de fond (noir, blanc ou
- * OLED). Aucun bord franc : le dégradé est volontairement très large.
+ * Les 35 formes Material 3 Expressive (androidx.graphics.shapes.MaterialShapes).
+ * Mêmes noms que dans le prototype web validé.
  */
+val MATERIAL_SHAPE_KEYS: List<String> = listOf(
+    "Circle", "Square", "Slanted", "Arch", "Fan", "Arrow", "SemiCircle", "Oval", "Pill", "Triangle",
+    "Diamond", "ClamShell", "Pentagon", "Gem", "Sunny", "VerySunny",
+    "Cookie4Sided", "Cookie6Sided", "Cookie7Sided", "Cookie9Sided", "Cookie12Sided",
+    "Ghostish", "Clover4Leaf", "Clover8Leaf", "Burst", "SoftBurst", "Boom", "SoftBoom",
+    "Flower", "Puffy", "PuffyDiamond", "PixelCircle", "PixelTriangle", "Bun", "Heart",
+)
+
+/**
+ * Forme Material 3 Expressive native, prête pour `Modifier.clip`, `background` ou
+ * `graphicsLayer`. C'est l'API officielle [MaterialShapes] de Material 3 1.5.
+ */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-fun TopGlow(
-    modifier: Modifier = Modifier,
-    height: Dp = 340.dp,
-) {
-    val glow = MaterialTheme.colorScheme.primary
-    val background = MaterialTheme.colorScheme.background
-
-    Canvas(modifier.fillMaxWidth().height(height)) {
-        val center = Offset(size.width * 0.34f, size.height * 0.02f)
-        val radius = size.width * 1.15f
-
-        drawRect(
-            brush = Brush.radialGradient(
-                colorStops = arrayOf(
-                    0.00f to glow.copy(alpha = 0.42f),
-                    0.35f to glow.copy(alpha = 0.24f),
-                    0.68f to glow.copy(alpha = 0.08f),
-                    1.00f to glow.copy(alpha = 0.00f),
-                ),
-                center = center,
-                radius = radius,
-            ),
-        )
-
-        // Fondu vertical vers le fond : évite toute ligne de démarcation.
-        drawRect(
-            brush = Brush.verticalGradient(
-                colorStops = arrayOf(
-                    0.00f to background.copy(alpha = 0.00f),
-                    0.55f to background.copy(alpha = 0.35f),
-                    1.00f to background,
-                ),
-            ),
-        )
-    }
+fun expressiveShape(key: String): Shape = when (key) {
+    "Square" -> MaterialShapes.Square.toShape()
+    "Slanted" -> MaterialShapes.Slanted.toShape()
+    "Arch" -> MaterialShapes.Arch.toShape()
+    "Fan" -> MaterialShapes.Fan.toShape()
+    "Arrow" -> MaterialShapes.Arrow.toShape()
+    "SemiCircle" -> MaterialShapes.SemiCircle.toShape()
+    "Oval" -> MaterialShapes.Oval.toShape()
+    "Pill" -> MaterialShapes.Pill.toShape()
+    "Triangle" -> MaterialShapes.Triangle.toShape()
+    "Diamond" -> MaterialShapes.Diamond.toShape()
+    "ClamShell" -> MaterialShapes.ClamShell.toShape()
+    "Pentagon" -> MaterialShapes.Pentagon.toShape()
+    "Gem" -> MaterialShapes.Gem.toShape()
+    "Sunny" -> MaterialShapes.Sunny.toShape()
+    "VerySunny" -> MaterialShapes.VerySunny.toShape()
+    "Cookie4Sided" -> MaterialShapes.Cookie4Sided.toShape()
+    "Cookie6Sided" -> MaterialShapes.Cookie6Sided.toShape()
+    "Cookie7Sided" -> MaterialShapes.Cookie7Sided.toShape()
+    "Cookie9Sided" -> MaterialShapes.Cookie9Sided.toShape()
+    "Cookie12Sided" -> MaterialShapes.Cookie12Sided.toShape()
+    "Ghostish" -> MaterialShapes.Ghostish.toShape()
+    "Clover4Leaf" -> MaterialShapes.Clover4Leaf.toShape()
+    "Clover8Leaf" -> MaterialShapes.Clover8Leaf.toShape()
+    "Burst" -> MaterialShapes.Burst.toShape()
+    "SoftBurst" -> MaterialShapes.SoftBurst.toShape()
+    "Boom" -> MaterialShapes.Boom.toShape()
+    "SoftBoom" -> MaterialShapes.SoftBoom.toShape()
+    "Flower" -> MaterialShapes.Flower.toShape()
+    "Puffy" -> MaterialShapes.Puffy.toShape()
+    "PuffyDiamond" -> MaterialShapes.PuffyDiamond.toShape()
+    "PixelCircle" -> MaterialShapes.PixelCircle.toShape()
+    "PixelTriangle" -> MaterialShapes.PixelTriangle.toShape()
+    "Bun" -> MaterialShapes.Bun.toShape()
+    "Heart" -> MaterialShapes.Heart.toShape()
+    else -> MaterialShapes.Circle.toShape()
 }
 
-/**
- * Pastille « fleur » : huit lobes arrondis et symétriques, sans aucun angle
- * droit, remplie d'une couleur Material légèrement plus claire que le fond.
- */
+/** Pastille décorative : une forme Material 3 Expressive et une icône centrée. */
 @Composable
-fun FlowerBadge(
-    icon: ImageVector = Icons.Filled.Palette,
-    size: Dp = 60.dp,
+fun ShapeBadge(
+    shapeKey: String,
+    icon: ImageVector?,
     modifier: Modifier = Modifier,
+    size: Dp = 44.dp,
+    container: Color = MaterialTheme.colorScheme.secondaryContainer,
+    content: Color = MaterialTheme.colorScheme.onSecondaryContainer,
 ) {
-    val petals = MaterialTheme.colorScheme.primaryContainer
-    val core = MaterialTheme.colorScheme.primaryContainer
-    val content = MaterialTheme.colorScheme.onPrimaryContainer
-
-    Box(modifier.size(size), contentAlignment = Alignment.Center) {
-        Canvas(Modifier.fillMaxSize()) {
-            val radius = this.size.minDimension / 2f
-            // Huit lobes qui se chevauchent : la silhouette reste ondulée et douce.
-            val lobeRadius = radius * 0.42f
-            val distance = radius * 0.55f
-            repeat(8) { index ->
-                val angle = (index * 2.0 * PI / 8.0).toFloat() - (PI / 8.0).toFloat()
-                drawCircle(
-                    color = petals,
-                    radius = lobeRadius,
-                    center = Offset(
-                        x = this.size.width / 2f + cos(angle) * distance,
-                        y = this.size.height / 2f + sin(angle) * distance,
-                    ),
-                )
-            }
-            drawCircle(color = core, radius = radius * 0.58f)
+    Box(
+        modifier = modifier
+            .size(size)
+            .clip(expressiveShape(shapeKey))
+            .background(container),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (icon != null) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = content,
+                modifier = Modifier.size(size * 0.48f),
+            )
         }
-        Icon(
-            imageVector = icon,
-            contentDescription = null,
-            tint = content,
-            modifier = Modifier.size(size * 0.40f),
-        )
     }
 }
 
-/** Halo décoratif posé derrière une icône, sans contour. */
+/**
+ * Morph au press : un conteneur arrondi (28 dp) devient plus « carré » (16 dp)
+ * avec le ressort spatial rapide officiel, puis revient à sa forme.
+ */
 @Composable
-fun SoftHalo(color: Color, modifier: Modifier = Modifier, size: Dp = 120.dp) {
-    Canvas(modifier.size(size)) {
-        drawCircle(
-            brush = Brush.radialGradient(
-                colors = listOf(color.copy(alpha = 0.18f), color.copy(alpha = 0f)),
-            ),
-            radius = this.size.minDimension / 2f,
-        )
-    }
-}
-
-private fun DrawScope.drawFlower(
-    center: Offset,
-    radius: Float,
-    petals: Int,
-    color: Color,
-) {
-    val petalRadius = radius * 0.44f
-    val distance = radius - petalRadius
-    repeat(petals) { index ->
-        val angle = (index * 2.0 * PI / petals).toFloat()
-        drawCircle(
-            color = color,
-            radius = petalRadius,
-            center = Offset(center.x + cos(angle) * distance, center.y + sin(angle) * distance),
-        )
-    }
+fun Modifier.pressMorph(
+    interactionSource: MutableInteractionSource,
+    rest: Dp,
+    pressed: Dp = 16.dp,
+): Modifier {
+    val isPressed by interactionSource.collectIsPressedAsState()
+    val radius by animateDpAsState(
+        targetValue = if (isPressed) pressed else rest,
+        animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
+        label = "pressMorph",
+    )
+    return this.clip(RoundedCornerShape(radius))
 }
