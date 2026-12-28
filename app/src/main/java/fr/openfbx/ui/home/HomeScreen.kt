@@ -107,8 +107,6 @@ fun HomeScreen(
             SpeedHero(connection = connection, samples = samples, onOpenGraphs = onOpenGraphs)
         }
 
-        Spacer(Modifier.height(2.dp))
-
         // Carrousel multi-browse : trois tuiles de tailles et de tons différents.
         Row(
             modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
