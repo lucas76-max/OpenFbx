@@ -8,8 +8,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Wifi
@@ -29,6 +32,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -79,6 +83,7 @@ private fun DiscoveryScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
+                .verticalScroll(rememberScrollState())
                 .padding(horizontal = 20.dp, vertical = 24.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
@@ -86,7 +91,7 @@ private fun DiscoveryScreen(
                 imageVector = Icons.Filled.Wifi,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.height(40.dp),
+                modifier = Modifier.size(40.dp),
             )
             Text("Bienvenue dans OpenFbx", style = MaterialTheme.typography.headlineMedium)
             Text(
@@ -229,6 +234,7 @@ private fun PairingScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
+                .verticalScroll(rememberScrollState())
                 .padding(horizontal = 20.dp, vertical = 24.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
@@ -250,7 +256,7 @@ private fun PairingScreen(
                         )
                         Spacer(Modifier.width(8.dp))
                     } else if (state.pairingStarted) {
-                        CircularProgressIndicator(modifier = Modifier.height(18.dp), strokeWidth = 2.dp)
+                        CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
                         Spacer(Modifier.width(8.dp))
                     }
                     Text(
@@ -264,8 +270,21 @@ private fun PairingScreen(
                     )
                 }
 
-                if (state.fingerprint != null) {
-                    InfoRow("Empreinte du certificat", state.fingerprint, mono = true)
+                val fingerprint = state.fingerprint
+                if (fingerprint != null) {
+                    Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Text(
+                            "Empreinte du certificat",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Text(
+                            text = formatFingerprint(fingerprint),
+                            style = MaterialTheme.typography.bodySmall,
+                            fontFamily = FontFamily.Monospace,
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
+                    }
                     Text(
                         "Cette empreinte identifie votre Freebox : elle sera exigée à chaque connexion.",
                         style = MaterialTheme.typography.bodySmall,
@@ -335,4 +354,11 @@ private fun PairingScreen(
             )
         }
     }
+}
+
+/** Empreinte SHA-256 → paires séparées par deux-points, huit paires par ligne. */
+private fun formatFingerprint(raw: String): String {
+    val clean = raw.filter { it.isLetterOrDigit() }.uppercase()
+    if (clean.length < 4) return raw
+    return clean.chunked(2).chunked(8).joinToString("\n") { group -> group.joinToString(":") }
 }
